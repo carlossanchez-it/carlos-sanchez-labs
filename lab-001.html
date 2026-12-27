@@ -1,0 +1,252 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAB-001 | Implementación de Active Directory y DNS en Windows Server 2019 · Carlos Sánchez Labs</title><meta name="description" content="Prácticas de ASIR con Windows Server, Active Directory, DNS y VirtualBox documentadas por Carlos Sánchez."><link rel="stylesheet" href="assets/labs.css"><script defer src="assets/labs.js"></script></head><body id="arriba"><header><a href="index.html"><b>&gt;_</b> Carlos Sánchez Labs</a><button class="toggle" aria-expanded="false" aria-controls="sections">Menú ☰</button><nav id="sections"><a href="index.html" >Inicio</a><a href="laboratorios.html" class="on" aria-current="page">Laboratorios</a><a href="recursos.html" >Recursos</a><a href="sobre-mi.html" >Sobre mí</a></nav></header><main><section class="title lab-heading"><div><small>LAB-001 · Windows Server</small><h1>Implementación de Active Directory y DNS en Windows Server 2019</h1><p class=lead>Instalación y configuración de Active Directory y DNS en Windows Server 2019, creación de un dominio e integración de un equipo cliente en un entorno virtualizado con VirtualBox.</p></div><img src="assets/imagen-0.webp" alt="Portada de Implementación de Active Directory y DNS en Windows Server 2019"></section><div class=row><span class=meta>Intermedio · 2 h · 9 apartados</span><button id=print>Imprimir / PDF</button></div>
+ <div class=reader><aside><details open><summary>Índice</summary><small>EN ESTA GUÍA</small><a href="#s1">1. Introducción</a><a href="#s2">2. Requisitos e infraestructura</a><a href="#s3">3. Instalación de Active Directory Domain Services</a><a href="#s4">4. Promoción del servidor a controlador de dominio</a><a href="#s5">5. Comprobación de Active Directory</a><a href="#s6">6. Configuración y comprobación del servidor DNS</a><a href="#s7">7. Incorporación de Windows 10 al dominio</a><a href="#s8">8. Comprobaciones de funcionamiento</a><a href="#s9">9. Conclusiones</a><a href="laboratorios.html">← Laboratorios</a></details></aside><article class="auto"><h2 id="s1">1. Introducción</h2>
+<p>En este laboratorio vamos a implementar una infraestructura de dominio utilizando Windows Server 2019 y Windows 10, simulando un entorno empresarial mediante máquinas virtuales en Oracle VirtualBox.</p>
+<p>Para ello, utilizaremos como escenario <strong>Mirador Logística</strong>, una empresa ficticia que necesita centralizar la administración de usuarios, equipos y recursos de red.</p>
+<p>Durante la práctica instalaremos y configuraremos los servicios de Active Directory Domain Services (AD DS) y DNS, crearemos un nuevo bosque y dominio, e incorporaremos un equipo cliente al mismo.</p>
+<p>Finalmente, realizaremos diferentes comprobaciones para verificar el correcto funcionamiento de los servicios implementados.</p>
+<h2 id="s2">2. Requisitos e infraestructura</h2>
+<p>Para llevar a cabo este laboratorio necesitaremos dos máquinas virtuales con los siguientes sistemas operativos:</p>
+<ul>
+<li>Windows Server 2019 Standard.</li>
+<li>Windows 10 Pro.</li>
+</ul>
+<p>Ambas máquinas estarán conectadas mediante una red interna denominada <strong>LAB-NET</strong>, utilizando el direccionamiento de red <strong>192.168.10.0/24</strong>.</p>
+<p><img src="assets/imagen-1.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 1</span></p>
+<p>&nbsp;</p>
+<h3>Configuración del dominio</h3>
+<p>Para la implementación de nuestra infraestructura utilizaremos la siguiente configuración.</p>
+<p><img src="assets/imagen-2.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 2</span></p>
+<p>&nbsp;</p>
+<p><em>El dominio <strong>lab.csl.test</strong> constituirá la base de nuestra infraestructura de Active Directory, sobre la que posteriormente implementaremos diferentes servicios y políticas de administración centralizada.</em></p>
+<h2 id="s3">3. Instalación de Active Directory Domain Services</h2>
+<p>Una vez definida la infraestructura del laboratorio y comprobada la conectividad entre ambos equipos, procedemos a instalar el rol de <strong>Servicios de dominio de Active Directory (AD DS)</strong> en nuestro servidor.</p>
+<p>Este servicio nos permitirá centralizar la administración de usuarios, equipos y recursos de red, así como gestionar la autenticación y aplicar directivas de seguridad dentro de nuestra organización.</p>
+<p><strong>[SRV-DC-01]</strong> Accedemos al <strong>Administrador del servidor</strong> y seleccionamos <strong>Administrar → Agregar roles y características</strong>.</p>
+<p><img src="assets/imagen-3.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 3</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Nos aparecerá la pantalla <strong>«Antes de comenzar»</strong>, donde se indican los requisitos previos a la instalación. Una vez revisados, pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-4.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 4</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Seleccionamos la opción <strong>«Instalación basada en características o en roles»</strong>, ya que nos permite instalar los roles y características que necesitamos de forma individual en nuestro servidor. Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-5.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 5</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Seleccionamos la opción <strong>«Seleccionar un servidor del grupo de servidores»</strong> y comprobamos que aparece nuestro servidor <strong>SRV-DC-01</strong>, con dirección IP <strong>192.168.10.10</strong>. Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-6.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 6</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> En la pantalla <strong>«Seleccionar roles de servidor»</strong>, localizamos y marcamos la casilla <strong>«Servicios de dominio de Active Directory»</strong>.</p>
+<p>Automáticamente se abrirá una ventana emergente indicando las características adicionales necesarias para la instalación del rol, entre las que se incluyen las herramientas de administración gráfica y el módulo de Active Directory para PowerShell.</p>
+<p>Mantenemos marcada la opción <strong>«Incluir herramientas de administración (si es aplicable)»</strong> y pulsamos en <strong>«Agregar características»</strong>.</p>
+<p><img src="assets/imagen-7.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 7</span></p>
+<p>&nbsp;</p>
+<p><img src="assets/imagen-8.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 400px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 8</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> En la pantalla <strong>«Seleccionar características»</strong>, comprobamos que se ha seleccionado automáticamente la característica <strong>Administración de directivas de grupo</strong>.</p>
+<p>Esta herramienta nos permitirá crear, modificar y administrar las directivas de grupo (GPO), mediante las cuales podremos aplicar configuraciones y políticas de seguridad de forma centralizada a los usuarios y equipos del dominio.</p>
+<p>Mantenemos las características seleccionadas de forma predeterminada y pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-9.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 9</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> En la siguiente pantalla, el asistente nos muestra una descripción de los Servicios de dominio de Active Directory (AD DS), así como una serie de recomendaciones que debemos tener en cuenta antes de continuar con la instalación.</p>
+<p>Entre ellas, destaca la importancia de disponer de al menos dos controladores de dominio para proporcionar redundancia y favorecer la continuidad del servicio ante posibles fallos.</p>
+<p>En nuestro escenario utilizaremos inicialmente un único controlador de dominio. También instalaremos el servicio DNS durante el proceso de promoción del servidor, puesto que Active Directory depende de este servicio para localizar los recursos del dominio.</p>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-10.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 10</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> En la pantalla <strong>«Confirmar selecciones de instalación»</strong>, revisamos el resumen de los roles y características que se instalarán en nuestro servidor.</p>
+<p>Comprobamos que se encuentran seleccionados los Servicios de dominio de Active Directory, las herramientas de administración correspondientes y la Administración de directivas de grupo.</p>
+<p>Dejamos desmarcada la opción <strong>«Reiniciar automáticamente el servidor de destino en caso necesario»</strong> para mantener el control sobre los reinicios del servidor.</p>
+<p>Una vez comprobada la configuración, pulsamos en <strong>Instalar</strong>.</p>
+<p><img src="assets/imagen-11.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 11</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Una vez finalizada la instalación, comprobamos que los Servicios de dominio de Active Directory y sus correspondientes herramientas de administración se han instalado correctamente.</p>
+<p>El asistente nos indica que es necesario realizar una configuración adicional para convertir nuestro servidor en un controlador de dominio.</p>
+<p><img src="assets/imagen-12.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 12</span></p>
+<p>&nbsp;</p>
+<h2 id="s4">4. Promoción del servidor a controlador de dominio</h2>
+<p>Una vez instalado el rol de Active Directory, procedemos a promocionar nuestro servidor a controlador de dominio (Domain Controller o DC).</p>
+<p>Durante este proceso crearemos un nuevo bosque, estableceremos el dominio raíz de nuestra organización e instalaremos el servicio DNS, necesario para el correcto funcionamiento de Active Directory.</p>
+<p><strong>[SRV-DC-01]</strong> Desde la ventana de resultados de la instalación, pulsamos en <strong>«Promover este servidor a controlador de dominio»</strong>.</p>
+<p><img src="assets/imagen-13.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 13</span></p>
+<p>&nbsp;</p>
+<h3>4.1. Configuración de la implementación</h3>
+<p><strong>[SRV-DC-01]</strong> En la pantalla <strong>«Configuración de implementación»</strong>, el asistente nos ofrece tres posibilidades:</p>
+<ul>
+<li><strong>Agregar un controlador de dominio a un dominio existente.</strong> Permite incorporar un controlador adicional para proporcionar redundancia y disponibilidad al servicio.</li>
+<li><strong>Agregar un nuevo dominio a un bosque existente.</strong> Permite ampliar una infraestructura de Active Directory mediante la creación de un dominio secundario o un nuevo árbol.</li>
+<li><strong>Agregar un nuevo bosque.</strong> Permite crear una infraestructura de Active Directory desde cero, estableciendo el primer dominio de la organización.</li>
+</ul>
+<p>En nuestro caso, seleccionamos la opción <strong>«Agregar un nuevo bosque»</strong>, puesto que estamos implementando la infraestructura inicial de Mirador Logística.</p>
+<p>Un bosque constituye la estructura de mayor nivel dentro de Active Directory y puede contener uno o varios dominios que comparten un esquema y una configuración común.</p>
+<p>A continuación, introducimos como nombre del dominio raíz <strong>lab.csl.test</strong>.</p>
+<p><img src="assets/imagen-14.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 14</span></p>
+<p>&nbsp;</p>
+<h3>4.2. Opciones del controlador de dominio</h3>
+<p><strong>[SRV-DC-01]</strong> Establecemos los niveles funcionales del bosque y del dominio en <strong>Windows Server 2016</strong>, el máximo compatible con Windows Server 2019.</p>
+<p>Mantenemos activadas las opciones <strong>Servidor DNS</strong> y <strong>Catálogo global (GC)</strong> y establecemos la contraseña del <strong>Modo de restauración de servicios de directorio (DSRM)</strong>, necesaria para realizar tareas de recuperación de Active Directory.</p>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-15.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 15</span></p>
+<p>&nbsp;</p>
+<h3>4.3. Opciones de DNS</h3>
+<p><strong>[SRV-DC-01]</strong> En la pantalla <strong>«Opciones de DNS»</strong>, aparece una advertencia indicando que no se puede crear una delegación DNS.</p>
+<p>En nuestro escenario, al tratarse de un nuevo bosque sin una zona DNS superior que requiera delegación en el laboratorio, no es necesario crear dicha delegación.</p>
+<p>Mantenemos la configuración predeterminada y pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-16.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 16</span></p>
+<p>&nbsp;</p>
+<h3>4.4. Opciones adicionales</h3>
+<p><strong>[SRV-DC-01]</strong> Comprobamos que el asistente ha asignado automáticamente <strong>LAB</strong> como nombre NetBIOS del dominio, utilizado para mantener la compatibilidad con aplicaciones y sistemas antiguos.</p>
+<p>Mantenemos el nombre propuesto y pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-17.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 17</span></p>
+<p>&nbsp;</p>
+<h3>4.5. Rutas de acceso</h3>
+<p><strong>[SRV-DC-01]</strong> Mantenemos las rutas predeterminadas para almacenar la base de datos de Active Directory, los archivos de registro y la carpeta SYSVOL, donde se almacenan las directivas de grupo y los scripts de inicio de sesión.</p>
+<ul>
+<li><strong>Base de datos:</strong> <code>C:\Windows\NTDS</code></li>
+<li><strong>Archivos de registro:</strong> <code>C:\Windows\NTDS</code></li>
+<li><strong>SYSVOL:</strong> <code>C:\Windows\SYSVOL</code></li>
+</ul>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-18.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 18</span></p>
+<p>&nbsp;</p>
+<h3>4.6. Revisar opciones</h3>
+<p><strong>[SRV-DC-01]</strong> Revisamos el resumen de la configuración seleccionada para la creación del bosque y del dominio <strong>lab.csl.test</strong>.</p>
+<p>El asistente también nos permite visualizar el script de PowerShell equivalente mediante la opción <strong>«Ver script»</strong>, lo que facilita la automatización de futuras instalaciones.</p>
+<p>Una vez comprobada la configuración, pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-19.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 19</span></p>
+<p>&nbsp;</p>
+<h3>4.7. Comprobación de requisitos previos</h3>
+<p><strong>[SRV-DC-01]</strong> El asistente realiza una serie de comprobaciones para verificar que el servidor cumple los requisitos necesarios para su promoción a controlador de dominio.</p>
+<p>Observamos dos advertencias relacionadas con la compatibilidad de algoritmos criptográficos antiguos y la delegación DNS. Ambas advertencias permiten continuar con la instalación.</p>
+<p>Una vez superadas todas las comprobaciones, pulsamos en <strong>Instalar</strong>.</p>
+<p><img src="assets/imagen-20.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 20</span></p>
+<p>&nbsp;</p>
+<p>El servidor se reiniciará automáticamente una vez finalizado el proceso de promoción.</p>
+<h3>4.8. Inicio de sesión en el dominio</h3>
+<p><strong>[SRV-DC-01]</strong> Una vez reiniciado el servidor, observamos que la cuenta de administrador aparece precedida del nombre NetBIOS del dominio. La cuenta se muestra como <strong>LAB\Administrador</strong>.</p>
+<p>Iniciamos sesión con las credenciales del administrador del dominio.</p>
+<p><img src="assets/imagen-21.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 21</span></p>
+<p>&nbsp;</p>
+<h2 id="s5">5. Comprobación de Active Directory</h2>
+<p><strong>[SRV-DC-01]</strong> Desde el Administrador del servidor, accedemos a <strong>Herramientas → Usuarios y equipos de Active Directory</strong>.</p>
+<p><img src="assets/imagen-22.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 22</span></p>
+<p>&nbsp;</p>
+<p>Desplegamos el dominio <strong>lab.csl.test</strong> y accedemos a la unidad organizativa <strong>Domain Controllers</strong> para comprobar que nuestro servidor <strong>SRV-DC-01</strong> aparece registrado como controlador de dominio.</p>
+<p><img src="assets/imagen-23.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 23</span></p>
+<p>&nbsp;</p>
+<h2 id="s6">6. Configuración y comprobación del servidor DNS</h2>
+<p><strong>[SRV-DC-01]</strong> Desde el Administrador del servidor, accedemos a <strong>Herramientas → DNS</strong>.</p>
+<p><img src="assets/imagen-24.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 24</span></p>
+<p>&nbsp;</p>
+<p>Desplegamos nuestro servidor y accedemos a <strong>Zonas de búsqueda directa</strong> para comprobar que se han creado automáticamente las zonas DNS correspondientes al dominio.</p>
+<p><img src="assets/imagen-25.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 25</span></p>
+<p>&nbsp;</p>
+<h3>6.1. Comprobación de la zona de búsqueda directa</h3>
+<p><strong>[SRV-DC-01]</strong> Seleccionamos la zona <strong>lab.csl.test</strong> y comprobamos que se han generado los registros DNS correspondientes al dominio.</p>
+<p>Verificamos que el registro de tipo <strong>Host (A)</strong> de nuestro servidor <strong>SRV-DC-01</strong> apunta a la dirección IP <strong>192.168.10.10</strong>, permitiendo la resolución del nombre del equipo a su dirección IP.</p>
+<p><img src="assets/imagen-26.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 26</span></p>
+<p>&nbsp;</p>
+<h3>6.2. Creación de la zona de búsqueda inversa</h3>
+<p><strong>[SRV-DC-01]</strong> Procedemos a crear una zona de búsqueda inversa, que nos permitirá obtener el nombre de un equipo a partir de su dirección IP.</p>
+<p>Hacemos clic derecho sobre <strong>Zonas de búsqueda inversa</strong> y seleccionamos <strong>Zona nueva</strong>.</p>
+<p><img src="assets/imagen-27.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 27</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Se abrirá el asistente para la creación de una nueva zona DNS. Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-28.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 28</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Seleccionamos <strong>«Zona principal»</strong> y mantenemos marcada la opción <strong>«Almacenar la zona en Active Directory»</strong>, permitiendo que los registros DNS se almacenen y repliquen mediante el servicio de directorio.</p>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-29.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 29</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Seleccionamos la opción <strong>«Para todos los servidores DNS que se ejecutan en controladores de dominio de este dominio: lab.csl.test»</strong>, permitiendo que la zona se replique entre los servidores DNS de nuestro dominio.</p>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-30.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 30</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Seleccionamos <strong>«Zona de búsqueda inversa para IPv4»</strong>, ya que nuestra infraestructura utiliza direccionamiento IPv4.</p>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-31.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 31</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Introducimos el identificador de red <strong>192.168.10</strong>, correspondiente a nuestra subred <strong>192.168.10.0/24</strong>.</p>
+<p>El asistente generará automáticamente el nombre de la zona de búsqueda inversa <strong>10.168.192.in-addr.arpa</strong>.</p>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-32.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 32</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Seleccionamos la opción <strong>«Permitir solo actualizaciones dinámicas seguras»</strong>, garantizando que únicamente los equipos y usuarios autorizados puedan actualizar los registros DNS.</p>
+<p>Pulsamos en <strong>Siguiente</strong>.</p>
+<p><img src="assets/imagen-33.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 33</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Revisamos el resumen de la configuración y comprobamos que el nombre de la zona de búsqueda inversa es <strong>10.168.192.in-addr.arpa</strong>.</p>
+<p>Pulsamos en <strong>Finalizar</strong> para completar su creación.</p>
+<p><img src="assets/imagen-34.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 34</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Comprobamos que la zona de búsqueda inversa <strong>10.168.192.in-addr.arpa</strong> se ha creado correctamente, está integrada en Active Directory y se encuentra en ejecución.</p>
+<p><img src="assets/imagen-35.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 35</span></p>
+<p>&nbsp;</p>
+<h3>6.3. Creación del registro PTR</h3>
+<p><strong>[SRV-DC-01]</strong> Comprobamos que no existe el registro PTR de nuestro servidor, por lo que hacemos clic derecho sobre la zona <strong>10.168.192.in-addr.arpa</strong> y seleccionamos <strong>«Nuevo puntero (PTR)»</strong>.</p>
+<p>Este registro nos permitirá resolver la dirección IP del servidor en su nombre de dominio completo (FQDN).</p>
+<p><img src="assets/imagen-36.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 36</span></p>
+<p>&nbsp;</p>
+<p><strong>[SRV-DC-01]</strong> Introducimos la dirección IP <strong>192.168.10.10</strong> y el nombre del host <strong>srv-dc-01.lab.csl.test</strong>. Pulsamos en <strong>Aceptar</strong>.</p>
+<p><img src="assets/imagen-37.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 400px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 37</span></p>
+<p>&nbsp;</p>
+<h3>6.4. Comprobación de la resolución DNS</h3>
+<p><strong>[SRV-DC-01]</strong> Mediante el comando <code>nslookup</code> comprobamos el funcionamiento de la resolución DNS directa e inversa, consultando directamente nuestro servidor DNS.</p>
+<pre>nslookup srv-dc-01.lab.csl.test. 192.168.10.10<br>nslookup 192.168.10.10 192.168.10.10</pre>
+<p><img src="assets/imagen-38.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 550px; height: 300px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 38</span></p>
+<p>&nbsp;</p>
+<p>La consulta directa devuelve <strong>192.168.10.10</strong> y la inversa devuelve <strong>srv-dc-01.lab.csl.test</strong>.</p>
+<h2 id="s7">7. Incorporación de Windows 10 al dominio</h2>
+<p><strong>[CLI-W10-01]</strong> Antes de incorporar el equipo cliente al dominio, comprobamos que tiene configurada la dirección IP del controlador de dominio como servidor DNS preferido.</p>
+<pre>ipconfig /all</pre>
+<p>En el adaptador de LAB-NET comprobamos que la dirección IPv4 sea <strong>192.168.10.100/24</strong> y el servidor DNS sea <strong>192.168.10.10</strong>.</p>
+<p><strong>[CLI-W10-01]</strong> Una vez comprobada la configuración de red del equipo cliente, procedemos a verificar la resolución DNS del dominio antes de incorporarlo a Active Directory.</p>
+<pre>nslookup lab.csl.test</pre>
+<p>Esperamos que el dominio resuelva a <strong>192.168.10.10</strong>.</p>
+<p><img src="assets/imagen-39.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 39</span></p>
+<p>&nbsp;</p>
+<p><strong>[CLI-W10-01]</strong> Una vez comprobada la resolución DNS, accedemos a las propiedades del sistema mediante la combinación de teclas <strong>Windows + R</strong> y ejecutamos el siguiente comando.</p>
+<pre>sysdm.cpl</pre>
+<p><img src="assets/imagen-40.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 400px; height: 250px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 40</span></p>
+<p>&nbsp;</p>
+<p>En la pestaña <strong>«Nombre de equipo»</strong>, pulsamos en <strong>«Cambiar»</strong>.</p>
+<p><img src="assets/imagen-41.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 450px; height: 500px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 41</span></p>
+<p>&nbsp;</p>
+<p><strong>[CLI-W10-01]</strong> En la ventana <strong>«Cambios en el dominio o el nombre del equipo»</strong>, seleccionamos la opción <strong>Dominio</strong> e introducimos el nombre de nuestro dominio <strong>lab.csl.test</strong>.</p>
+<p>Pulsamos en <strong>Aceptar</strong>.</p>
+<p><img src="assets/imagen-42.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 450px; height: 500px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 42</span></p>
+<p>&nbsp;</p>
+<p><strong>[CLI-W10-01]</strong> Introducimos las credenciales del administrador del dominio para autorizar la incorporación del equipo a Active Directory.</p>
+<p>Una vez validadas las credenciales, recibimos un mensaje confirmando que el equipo se ha unido correctamente al dominio <strong>lab.csl.test</strong>.</p>
+<p><img src="assets/imagen-43.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 43</span></p>
+<p><img src="assets/imagen-44.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 300px; height: 200px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 44</span></p>
+<p>&nbsp;</p>
+<p>Pulsamos en <strong>Aceptar</strong> y reiniciamos el equipo para aplicar los cambios.</p>
+<p>&nbsp;</p>
+<h2 id="s8">8. Comprobaciones de funcionamiento</h2>
+<h3>8.1. Inicio de sesión en el dominio</h3>
+<p><strong>[CLI-W10-01]</strong> Tras reiniciar el equipo, seleccionamos <strong>«Otro usuario»</strong> e introducimos las credenciales de una cuenta del dominio <strong>LAB</strong> para comprobar que la autenticación mediante Active Directory funciona correctamente.</p>
+<p><img src="assets/imagen-45.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 45</span></p>
+<p>&nbsp;</p>
+<h3>8.2. Comprobación de la autenticación</h3>
+<p><strong>[CLI-W10-01]</strong> Abrimos PowerShell y ejecutamos los siguientes comandos para comprobar la identidad del usuario y el servidor que ha gestionado la autenticación.</p>
+<pre>whoami<br>$env:LOGONSERVER</pre>
+<p><img src="assets/imagen-46.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 250px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 46</span></p>
+<p>&nbsp;</p>
+<p>Comprobamos que el usuario <strong>LAB\Administrador</strong> ha iniciado sesión mediante el controlador de dominio <strong>SRV-DC-01</strong>.</p>
+<h3>8.3. Comprobación del canal seguro</h3>
+<p><strong>[CLI-W10-01]</strong> Verificamos que el canal seguro de comunicación entre el equipo cliente y el controlador de dominio funciona correctamente.</p>
+<pre>Test-ComputerSecureChannel -Verbose</pre>
+<p><img src="assets/imagen-47.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 200px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 47</span></p>
+<p>&nbsp;</p>
+<p>El comando devuelve <strong>True</strong> y confirma que el canal seguro está operativo.</p>
+<h3>8.4. Comprobación del equipo en Active Directory</h3>
+<p><strong>[SRV-DC-01]</strong> Accedemos a <strong>Herramientas → Usuarios y equipos de Active Directory</strong>, desplegamos el dominio <strong>lab.csl.test</strong> y seleccionamos el contenedor <strong>Computers</strong>.</p>
+<p><img src="assets/imagen-48.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 48</span></p>
+<p>&nbsp;</p>
+<p>Comprobamos que el equipo <strong>CLI-W10-01</strong> aparece registrado en Active Directory.</p>
+<p><img src="assets/imagen-49.webp" alt="Captura del laboratorio" data-pos="center" data-edge="auto" style="width: 500px; height: 400px;" loading="lazy"><span style="display:block;text-align:center;font-size:14px">Figura 49</span></p>
+<p>&nbsp;</p>
+<h2 id="s9">9. Conclusiones</h2>
+<p>En este laboratorio hemos implementado una infraestructura de dominio utilizando Windows Server 2019 y Windows 10, simulando un entorno empresarial para Mirador Logística.</p>
+<p>Hemos instalado y configurado los servicios de Active Directory y DNS, creado el dominio <strong>lab.csl.test</strong> e incorporado un equipo cliente al mismo.</p>
+<p>Además, hemos verificado la resolución DNS directa e inversa mediante IPv4, la autenticación de usuarios y el correcto funcionamiento del canal seguro entre el cliente y el controlador de dominio.</p>
+<p>En las consultas locales a través de <code>::1</code> observamos tiempos de espera. Queda pendiente determinar su causa.</p>
+<p>Esta infraestructura servirá como punto de partida para futuros laboratorios de administración de sistemas, servicios de red y ciberseguridad.</p><a class=cta href="recursos.html">Consultar comandos →</a></article></div><div id=progress></div><dialog><button>Cerrar ×</button> Pulsa la captura para ampliar<img alt=""></dialog></main><footer><span>Carlos Sánchez Labs　 /　 ASIR</span><a href="#arriba">Volver arriba ↑</a></footer></body></html>
